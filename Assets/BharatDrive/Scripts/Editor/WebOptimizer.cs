@@ -87,8 +87,12 @@ namespace BharatDrive.Editor
   align-items: center; justify-content: center; gap: 14px;
   background: radial-gradient(circle at 50% 35%, #1d222c, #0b0d12); z-index: 20;
 }
-#rs-load-title { font-size: clamp(20px, 4vw, 34px); font-weight: 800; letter-spacing: 1px; color: #f6bc2a; text-transform: uppercase; }
-#rs-load-sub { font-size: 13px; color: #cbd5e1; }
+#rs-load-title { margin: 0; font-size: clamp(20px, 4vw, 34px); font-weight: 800; letter-spacing: 1px; color: #f6bc2a; text-transform: uppercase; text-align: center; padding: 0 16px; }
+#rs-load-sub { margin: 0; font-size: 13px; color: #cbd5e1; text-align: center; }
+#rs-seo-summary { max-width: 520px; margin: 6px 20px 0; font-size: 12px; line-height: 1.5; color: #94a3b8; text-align: center; }
+#rs-noscript { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background: #0d0f14; color: #f4f6f9; }
+#rs-noscript h2 { color: #f6bc2a; margin: 0 0 10px; }
+#rs-noscript p { max-width: 520px; color: #cbd5e1; line-height: 1.5; }
 #unity-progress-bar-empty { width: min(280px, 72vw); height: 10px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
 #unity-progress-bar-full { width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.15s ease; }
 #rs-launch-overlay {
@@ -129,20 +133,20 @@ namespace BharatDrive.Editor
     <meta http-equiv=""Content-Type"" content=""text/html; charset=utf-8"">
     <meta name=""viewport"" content=""width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"">
     <title>Royal Streets Simulator — Free 3D Open World Jaipur Driving Game Online</title>
-    <meta name=""description"" content=""Play Royal Streets Simulator free online in your browser! Explore a 3D Jaipur open world featuring Pink City, Albert Hall, Hawa Mahal, Thar SUV, Auto-Rickshaws, dynamic weather, AI Indian traffic, and full mobile touch + keyboard controls."">
-    <meta name=""keywords"" content=""Royal Streets Simulator, Indian driving simulator, Jaipur 3D car game, Thar SUV driving game, online WebGL car simulator, mobile browser driving game, free open world car game"">
+    <meta name=""description"" content=""Play Royal Streets Simulator online for free. Explore a 3D open-world Jaipur driving simulator right in your browser with WebGL."">
+    <meta name=""keywords"" content=""Royal Streets Simulator, Jaipur driving game, 3D open world game, browser driving simulator, free WebGL car game"">
     <meta name=""author"" content=""Royal Streets Studio"">
     <meta name=""robots"" content=""index, follow"">
     <meta name=""theme-color"" content=""#0d0f14"">
     <link rel=""canonical"" href=""" + siteUrl + @""">
     <meta property=""og:type"" content=""website"">
     <meta property=""og:site_name"" content=""Royal Streets Simulator"">
-    <meta property=""og:title"" content=""Royal Streets Simulator — 3D Open World Jaipur Driving Game"">
-    <meta property=""og:description"" content=""Drive Thar 4x4 SUV, Auto-Rickshaw, City Bus, and 16 Indian vehicles across Jaipur landmarks on mobile and desktop."">
+    <meta property=""og:title"" content=""Royal Streets Simulator — Free 3D Open World Jaipur Driving Game Online"">
+    <meta property=""og:description"" content=""Play Royal Streets Simulator online for free. Explore a 3D open-world Jaipur driving simulator right in your browser with WebGL."">
     <meta property=""og:url"" content=""" + siteUrl + @""">
     <meta name=""twitter:card"" content=""summary_large_image"">
-    <meta name=""twitter:title"" content=""Royal Streets Simulator — 3D Indian Driving Game"">
-    <meta name=""twitter:description"" content=""Free browser-based 3D Jaipur open-world driving simulator with mobile touch controls and fullscreen landscape mode."">
+    <meta name=""twitter:title"" content=""Royal Streets Simulator — Free 3D Open World Jaipur Driving Game Online"">
+    <meta name=""twitter:description"" content=""Play Royal Streets Simulator online for free. Explore a 3D open-world Jaipur driving simulator right in your browser with WebGL."">
     <link rel=""shortcut icon"" href=""TemplateData/favicon.ico"">
     <link rel=""stylesheet"" href=""TemplateData/style.css"">
     <script type=""application/ld+json"">
@@ -162,16 +166,16 @@ namespace BharatDrive.Editor
   </head>
   <body>
     <main id=""unity-container"">
-      <h1 class=""sr-only"">Royal Streets Simulator — Free 3D Open World Jaipur Driving Game</h1>
       <div id=""unity-fullscreen-container"">
         <canvas id=""unity-canvas"" width=""1280"" height=""720"" tabindex=""-1""></canvas>
-        <div id=""unity-loading-container"">
-          <div id=""rs-load-title"">Royal Streets Simulator</div>
-          <div id=""rs-load-sub"">Loading Jaipur Open World...</div>
+        <section id=""unity-loading-container"" aria-label=""About Royal Streets Simulator"">
+          <h1 id=""rs-load-title"">Royal Streets Simulator</h1>
+          <p id=""rs-load-sub"">Loading Jaipur Open World...</p>
           <div id=""unity-progress-bar-empty"">
             <div id=""unity-progress-bar-full""></div>
           </div>
-        </div>
+          <p id=""rs-seo-summary"">Explore a free 3D open-world Jaipur driving simulator right in your browser with WebGL. Drive Indian vehicles including the Thar 4x4 SUV, auto-rickshaws, sedans, and city buses past Pink City, Albert Hall Museum, Hawa Mahal, and the Aravalli hills with keyboard or mobile touch controls.</p>
+        </section>
       </div>
       <button id=""rs-fs-pill"" type=""button"" title=""Fullscreen & Auto-Rotate Landscape"">&#x26F6; Fullscreen &amp; Rotate</button>
       <div id=""rs-launch-overlay"">
@@ -184,7 +188,10 @@ namespace BharatDrive.Editor
       </div>
       <div id=""unity-warning""></div>
       <noscript>
-        <p>Royal Streets Simulator requires JavaScript and WebGL enabled to play the 3D Jaipur open-world driving simulator.</p>
+        <section id=""rs-noscript"">
+          <h2>Royal Streets Simulator — Free 3D Open World Jaipur Driving Game Online</h2>
+          <p>Play Royal Streets Simulator online for free in your browser. Explore a 3D open-world Jaipur driving simulator featuring Pink City, Albert Hall, Hawa Mahal, Thar 4x4 SUV, auto-rickshaws, and Indian traffic. Enable JavaScript and WebGL to launch the game.</p>
+        </section>
       </noscript>
     </main>
     <script>
@@ -292,6 +299,9 @@ namespace BharatDrive.Editor
 
             File.WriteAllText(Path.Combine(outDir, "robots.txt"),
                 "User-agent: *\nAllow: /\nSitemap: " + siteUrl + "sitemap.xml\n");
+
+            File.WriteAllText(Path.Combine(outDir, "google304d805736b348f8.html"),
+                "google-site-verification: google304d805736b348f8.html");
 
             File.WriteAllText(Path.Combine(outDir, "sitemap.xml"),
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
