@@ -99,11 +99,16 @@ namespace BharatDrive.World
             JaipurBuildingFactory.BuildChhatri(ah, new Vector3(-19f, 11.8f, 5f), 2.3f, masonry, trimMat);
             JaipurBuildingFactory.BuildChhatri(ah, new Vector3(19f, 11.8f, 5f), 2.3f, masonry, trimMat);
             JaipurBuildingFactory.BuildChhatri(ah, new Vector3(-37f, 11.8f, 2f), 2.0f, masonry, trimMat);
-            JaipurBuildingFactory.BuildChhatri(ah, new Vector3(37f, 11.8f, 2f), 2.0f, masonry, trimMat);
+            // Emissive warm palace uplights along front colonnade
+            var uplightMat = ProceduralTextureLibrary.Solid("palace_uplight", new Color(1.0f, 0.85f, 0.52f), 0.4f, 0f, true);
+            for (int p = -12; p <= 12; p += 6)
+                JaipurWorldBuilder.CreateBox(ah, $"Uplight_{p}", new Vector3(p * 2.15f, 1.55f, 12.1f), new Vector3(0.55f, 0.25f, 0.25f), uplightMat, false);
 
-            // Garden courtyard fountain & extra park trees framing Albert Hall lawn
+            // Animated wave-simulated courtyard fountain water + mist spray particles + volumetric sunbeams
             JaipurWorldBuilder.CreateBox(garden, "CourtyardBasin", new Vector3(325f, 0.35f, -34f), new Vector3(12f, 0.6f, 12f), trimMat, false);
-            JaipurWorldBuilder.CreateBox(garden, "CourtyardWater", new Vector3(325f, 0.68f, -34f), new Vector3(9.5f, 0.1f, 9.5f), ProceduralTextureLibrary.Solid("fountain_water", new Color(0.20f, 0.48f, 0.64f), 0.90f), false);
+            CreateWaterGrid(garden, "CourtyardWater", new Vector3(325f, 0.72f, -34f), 9.6f, 9.6f, 8, ProceduralTextureLibrary.AnimatedWater());
+            CreateFountainMistFX(garden, new Vector3(325f, 1.0f, -34f));
+            CreateVolumetricSunbeams(garden, new Vector3(325f, 18f, -45f));
         }
 
         private static void BuildHawaMahal(Transform root, Material pinkWall, Material trimMat, List<Light> nightLights)
@@ -178,8 +183,8 @@ namespace BharatDrive.World
             af.SetParent(root, false);
             af.position = new Vector3(1320f, 38f, -1120f);
 
-            var waterMat = ProceduralTextureLibrary.Solid("maota_lake", new Color(0.14f, 0.36f, 0.52f), 0.90f, 0.25f);
-            JaipurWorldBuilder.CreateBox(root, "MaotaLake", new Vector3(1130f, 0.12f, -1020f), new Vector3(180f, 0.2f, 140f), waterMat, false);
+            var waterMat = ProceduralTextureLibrary.AnimatedWater();
+            CreateWaterGrid(root, "MaotaLake", new Vector3(1130f, 0.16f, -1020f), 180f, 140f, 16, waterMat);
 
             // Terraced hilltop sandstone plateau & fortified rampart walls
             JaipurWorldBuilder.CreateBox(af, "HillFoundation", new Vector3(0, -19.5f, 0), new Vector3(130f, 39f, 110f), ochreMat, true);
@@ -268,12 +273,96 @@ namespace BharatDrive.World
                 var cliff = JaipurWorldBuilder.CreateBox(passRoot, $"Embankment_{i}", mid - Vector3.up * (mid.y * 0.5f + 4f), new Vector3(roadWidth + 8f, mid.y + 8f, len + 3f), rockMat, false);
                 cliff.transform.localRotation = rot;
 
-                // Hillside scrub trees
+                // Hillside scrub trees & procedurally eroded quartzite boulders
                 JaipurBuildingFactory.CreateLeafyNeemTree(passRoot, mid - right * (roadWidth * 0.7f), 0.9f, trunkMat, leafMat, 900 + i);
+                AravalliRidgeGenerator.CreateErodedBoulder(passRoot, $"GhatRockL_{i}", mid - right * (roadWidth * 0.65f + 2.5f) - Vector3.up * 0.3f, new Vector3(2.8f, 1.9f, 2.4f), rockMat, 30 + i);
+                AravalliRidgeGenerator.CreateErodedBoulder(passRoot, $"GhatRockR_{i}", mid + right * (roadWidth * 0.75f + 2.0f) - Vector3.up * 0.5f, new Vector3(3.4f, 2.3f, 2.9f), rockMat, 90 + i);
             }
 
             // Scenic summit overlook parking pad at Nahargarh Viewpoint (1580, 56, -1400)
             JaipurWorldBuilder.CreateBox(passRoot, "NahargarhOverlookPad", new Vector3(1595f, 55.8f, -1400f), new Vector3(38f, 0.6f, 28f), roadMat, true);
+        }
+
+        private static void CreateWaterGrid(Transform parent, string name, Vector3 center, float width, float depth, int segs, Material waterMat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = center;
+
+            int rowVerts = segs + 1;
+            var verts = new Vector3[rowVerts * rowVerts];
+            var uvs = new Vector2[rowVerts * rowVerts];
+            var tris = new int[segs * segs * 6];
+            for (int z = 0; z <= segs; z++)
+            {
+                for (int x = 0; x <= segs; x++)
+                {
+                    float fx = x / (float)segs;
+                    float fz = z / (float)segs;
+                    int idx = z * rowVerts + x;
+                    verts[idx] = new Vector3((fx - 0.5f) * width, 0f, (fz - 0.5f) * depth);
+                    uvs[idx] = new Vector2(fx, fz);
+                }
+            }
+            int ti = 0;
+            for (int z = 0; z < segs; z++)
+            {
+                for (int x = 0; x < segs; x++)
+                {
+                    int i00 = z * rowVerts + x;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + rowVerts;
+                    int i11 = i01 + 1;
+                    tris[ti++] = i00; tris[ti++] = i01; tris[ti++] = i11;
+                    tris[ti++] = i00; tris[ti++] = i11; tris[ti++] = i10;
+                }
+            }
+            var mesh = new Mesh { name = name };
+            mesh.vertices = verts; mesh.uv = uvs; mesh.triangles = tris;
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = waterMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private static void CreateFountainMistFX(Transform parent, Vector3 pos)
+        {
+            var go = new GameObject("CourtyardFountainSprayFX");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.maxParticles = 45;
+            main.startLifetime = 1.25f;
+            main.startSpeed = 4.2f;
+            main.gravityModifier = 0.85f;
+            main.startSize = 0.28f;
+            main.startColor = new Color(0.86f, 0.94f, 1.0f, 0.52f);
+            var em = ps.emission; em.rateOverTime = 24f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 16f; sh.radius = 0.35f;
+            var pr = go.GetComponent<ParticleSystemRenderer>();
+            if (pr != null) pr.sharedMaterial = ProceduralTextureLibrary.Solid("fountain_mist", new Color(0.90f, 0.96f, 1.0f), 0.3f, 0f, true);
+        }
+
+        private static void CreateVolumetricSunbeams(Transform parent, Vector3 origin)
+        {
+            var beamMat = ProceduralTextureLibrary.VolumetricBeam(new Color(1.0f, 0.92f, 0.72f, 0.11f));
+            for (int i = 0; i < 3; i++)
+            {
+                var cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                cyl.name = $"VolumetricSunbeam_{i}";
+                cyl.transform.SetParent(parent, false);
+                cyl.transform.localPosition = origin + new Vector3(-45f + i * 48f, 0f, i * 10f);
+                cyl.transform.localRotation = Quaternion.Euler(26f, -38f, 0f);
+                cyl.transform.localScale = new Vector3(14f, 26f, 14f);
+                var mr = cyl.GetComponent<Renderer>();
+                mr.sharedMaterial = beamMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                Object.DestroyImmediate(cyl.GetComponent<Collider>());
+            }
         }
     }
 }

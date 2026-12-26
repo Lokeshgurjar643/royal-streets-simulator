@@ -6,6 +6,7 @@ using BharatDrive.UI;
 using BharatDrive.Vehicle;
 using BharatDrive.World;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace BharatDrive.Core
 {
@@ -22,14 +23,27 @@ namespace BharatDrive.Core
         [Tooltip("Referenced URP Cutout Lit material asset so Unity never strips _ALPHATEST_ON in WebGL builds.")]
         public Material baseCutoutLitMaterial;
 
+        [Tooltip("Referenced animated Water material so Unity never strips BharatDrive/JaipurWater in WebGL builds.")]
+        public Material baseWaterMaterial;
+
+        [Tooltip("Referenced Volumetric Beam material so Unity never strips BharatDrive/VolumetricLightBeam in WebGL builds.")]
+        public Material baseVolumetricBeamMaterial;
+
         [Tooltip("Registry of imported GLB vehicle & character prefabs.")]
         public VehicleAssetRegistry vehicleRegistry;
 
         private void Start()
         {
+            Application.targetFrameRate = -1;
+            Physics.defaultSolverIterations = 4;
+            Physics.defaultSolverVelocityIterations = 1;
+            Time.fixedDeltaTime = 0.02f;
+
             ProceduralTextureLibrary.ClearCache();
             if (baseLitMaterial != null) ProceduralTextureLibrary.SetBaseLitTemplate(baseLitMaterial);
             if (baseCutoutLitMaterial != null) ProceduralTextureLibrary.SetBaseCutoutTemplate(baseCutoutLitMaterial);
+            if (baseWaterMaterial != null) ProceduralTextureLibrary.SetBaseWaterTemplate(baseWaterMaterial);
+            if (baseVolumetricBeamMaterial != null) ProceduralTextureLibrary.SetBaseBeamTemplate(baseVolumetricBeamMaterial);
             if (vehicleRegistry != null) VehicleFactory.Registry = vehicleRegistry;
 
             var gm = GetComponent<GameManager>() ?? gameObject.AddComponent<GameManager>();
@@ -75,7 +89,21 @@ namespace BharatDrive.Core
             {
                 rig = mainCam.GetComponent<VehicleCameraRig>() ?? mainCam.gameObject.AddComponent<VehicleCameraRig>();
                 rig.target = player;
-                mainCam.farClipPlane = 4500f;
+                mainCam.farClipPlane = 2600f;
+                if (Application.platform == RuntimePlatform.WebGLPlayer)
+                {
+                    bool isMobile = Application.isMobilePlatform || Screen.width <= 1024;
+                    var uac = mainCam.GetComponent<UniversalAdditionalCameraData>();
+                    if (uac != null)
+                    {
+                        // Desktop WebGL enjoys Color Grading + Motion Blur; mobile phones prioritize smooth high FPS
+                        uac.renderPostProcessing = !isMobile;
+                        uac.antialiasing = AntialiasingMode.None;
+                    }
+                    var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                    if (urp != null && isMobile)
+                        urp.renderScale = 0.85f;
+                }
             }
 
             var hud = gameObject.AddComponent<DrivingHudUI>();

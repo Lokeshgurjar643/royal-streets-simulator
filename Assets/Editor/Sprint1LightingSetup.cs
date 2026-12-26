@@ -124,12 +124,16 @@ namespace BharatDrive.Editor
             vol.sharedProfile = volProfile;
             EditorUtility.SetDirty(vol.gameObject);
 
-            // Create & bind BaseCutoutLit.mat so Unity WebGL never strips _ALPHATEST_ON (fixes tree/line black squares!)
+            // Create & bind BaseCutoutLit, BaseWater, BaseVolumetricBeam so Unity WebGL never strips custom shaders!
             var cutoutMat = CreateOrUpdateCutoutLitMaterial();
+            var waterMat = CreateOrUpdateShaderAssetMat("Assets/Settings/BaseWater.mat", "BharatDrive/JaipurWater");
+            var beamMat = CreateOrUpdateShaderAssetMat("Assets/Settings/BaseVolumetricBeam.mat", "BharatDrive/VolumetricLightBeam");
             var bootstrap = UnityEngine.Object.FindAnyObjectByType<BharatDriveBootstrap>();
             if (bootstrap != null)
             {
                 bootstrap.baseCutoutLitMaterial = cutoutMat;
+                bootstrap.baseWaterMaterial = waterMat;
+                bootstrap.baseVolumetricBeamMaterial = beamMat;
                 EditorUtility.SetDirty(bootstrap);
             }
 
@@ -146,13 +150,12 @@ namespace BharatDrive.Editor
             var mobileRp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
             if (mobileRp != null)
             {
-                mobileRp.msaaSampleCount = 2; // 2x MSAA for WebGL (paired with FXAA)
+                mobileRp.msaaSampleCount = 0; // Disabled on WebGL mobile for high FPS
                 mobileRp.renderScale = 1.0f;
-                mobileRp.supportsHDR = true;
-                mobileRp.mainLightShadowmapResolution = 2048;
-                mobileRp.shadowDistance = 85f;
-                mobileRp.shadowCascadeCount = 2;
-                mobileRp.cascade2Split = 0.28f;
+                mobileRp.supportsHDR = false;
+                mobileRp.mainLightShadowmapResolution = 1024;
+                mobileRp.shadowDistance = 58f;
+                mobileRp.shadowCascadeCount = 1;
                 mobileRp.shadowDepthBias = 0.04f;
                 mobileRp.shadowNormalBias = 0.35f;
                 EditorUtility.SetDirty(mobileRp);
@@ -181,13 +184,27 @@ namespace BharatDrive.Editor
                 if (settingsProp != null && settingsProp.arraySize > 0)
                 {
                     var mobile = settingsProp.GetArrayElementAtIndex(0);
-                    mobile.FindPropertyRelative("anisotropicTextures").intValue = 2; // Enable per-texture Aniso 16
-                    mobile.FindPropertyRelative("antiAliasing").intValue = 2;
-                    mobile.FindPropertyRelative("shadowResolution").intValue = 2; // High
-                    mobile.FindPropertyRelative("shadowDistance").floatValue = 85f;
+                    mobile.FindPropertyRelative("anisotropicTextures").intValue = 2;
+                    mobile.FindPropertyRelative("antiAliasing").intValue = 0;
+                    mobile.FindPropertyRelative("shadowResolution").intValue = 1;
+                    mobile.FindPropertyRelative("shadowDistance").floatValue = 58f;
                     so.ApplyModifiedProperties();
                 }
             }
+        }
+
+        private static Material CreateOrUpdateShaderAssetMat(string assetPath, string shaderName)
+        {
+            Shader s = Shader.Find(shaderName) ?? Shader.Find("Universal Render Pipeline/Lit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (mat == null)
+            {
+                mat = new Material(s) { name = Path.GetFileNameWithoutExtension(assetPath) };
+                AssetDatabase.CreateAsset(mat, assetPath);
+            }
+            mat.shader = s;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static Material CreateOrUpdateCutoutLitMaterial()
@@ -278,13 +295,35 @@ namespace BharatDrive.Editor
             colorAdj.active = true;
             colorAdj.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
             colorAdj.postExposure.overrideState = true;
-            colorAdj.postExposure.value = 0.30f;
+            colorAdj.postExposure.value = 0.24f;
             colorAdj.contrast.overrideState = true;
-            colorAdj.contrast.value = 8f;
+            colorAdj.contrast.value = 11f;
             colorAdj.saturation.overrideState = true;
-            colorAdj.saturation.value = 7f;
+            colorAdj.saturation.value = 9f;
             AssetDatabase.AddObjectToAsset(colorAdj, profile);
             profile.components.Add(colorAdj);
+
+            var wb = ScriptableObject.CreateInstance<WhiteBalance>();
+            wb.name = "WhiteBalance";
+            wb.active = true;
+            wb.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+            wb.temperature.overrideState = true;
+            wb.temperature.value = 6f; // Warm sunlit Rajasthani color grading
+            AssetDatabase.AddObjectToAsset(wb, profile);
+            profile.components.Add(wb);
+
+            var mb = ScriptableObject.CreateInstance<MotionBlur>();
+            mb.name = "MotionBlur";
+            mb.active = true;
+            mb.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+            mb.quality.overrideState = true;
+            mb.quality.value = MotionBlurQuality.Low;
+            mb.intensity.overrideState = true;
+            mb.intensity.value = 0.32f;
+            mb.clamp.overrideState = true;
+            mb.clamp.value = 0.05f;
+            AssetDatabase.AddObjectToAsset(mb, profile);
+            profile.components.Add(mb);
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
@@ -309,7 +348,9 @@ namespace BharatDrive.Editor
                 "Skybox/Procedural",
                 "Sprites/Default",
                 "UI/Default",
-                "Shader Graphs/glTF-pbrMetallicRoughness"
+                "Shader Graphs/glTF-pbrMetallicRoughness",
+                "BharatDrive/JaipurWater",
+                "BharatDrive/VolumetricLightBeam"
             };
 
             foreach (string shaderName in required)
@@ -358,9 +399,9 @@ namespace BharatDrive.Editor
             if (sun == null || sun.shadows != LightShadows.Soft) { Debug.LogError("[Sprint1Verify] Sun soft shadows disabled!"); ok = false; }
 
             var mobileRp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
-            if (mobileRp == null || mobileRp.msaaSampleCount < 2 || mobileRp.mainLightShadowmapResolution < 2048)
+            if (mobileRp == null || mobileRp.mainLightShadowmapResolution < 1024)
             {
-                Debug.LogError("[Sprint1Verify] Mobile_RPAsset MSAA or Shadowmap resolution insufficient!");
+                Debug.LogError("[Sprint1Verify] Mobile_RPAsset Shadowmap resolution insufficient!");
                 ok = false;
             }
 

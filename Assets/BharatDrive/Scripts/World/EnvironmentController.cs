@@ -17,6 +17,7 @@ namespace BharatDrive.World
         public Material skyboxMaterial;
         public ReflectionProbe reflectionProbe;
         public ParticleSystem rainParticles;
+        public ParticleSystem dustMoteParticles;
         public Light[] streetLights;
         public TimeOfDayPreset timePreset = TimeOfDayPreset.Day;
         public WeatherPreset weather = WeatherPreset.Clear;
@@ -62,6 +63,27 @@ namespace BharatDrive.World
             var pr = go.GetComponent<ParticleSystemRenderer>();
             if (pr != null) pr.sharedMaterial = ProceduralTextureLibrary.Solid("rain_drop", new Color(0.82f, 0.90f, 1.0f), 0.35f, 0f, true);
             rainParticles.Stop();
+
+            // Golden sunlit atmospheric dust motes drifting across Jaipur avenues
+            var dGo = new GameObject("SunlitDustMotesFX");
+            dGo.transform.SetParent(transform);
+            dustMoteParticles = dGo.AddComponent<ParticleSystem>();
+            var dm = dustMoteParticles.main;
+            dm.loop = true;
+            dm.maxParticles = 75;
+            dm.startLifetime = 4.2f;
+            dm.startSpeed = 0.35f;
+            dm.startSize = 0.14f;
+            dm.startColor = new Color(1.0f, 0.92f, 0.72f, 0.42f);
+            dm.simulationSpace = ParticleSystemSimulationSpace.World;
+            var de = dustMoteParticles.emission;
+            de.rateOverTime = 16f;
+            var ds = dustMoteParticles.shape;
+            ds.shapeType = ParticleSystemShapeType.Box;
+            ds.scale = new Vector3(36f, 8f, 36f);
+            var dpr = dGo.GetComponent<ParticleSystemRenderer>();
+            if (dpr != null) dpr.sharedMaterial = ProceduralTextureLibrary.Solid("dust_mote", new Color(1.0f, 0.92f, 0.72f), 0.2f, 0f, true);
+            dustMoteParticles.Play();
         }
 
         private void Update()
@@ -81,19 +103,21 @@ namespace BharatDrive.World
             var p = GameManager.Instance?.ActiveVehicle;
             if (rainParticles != null && p != null)
                 rainParticles.transform.position = p.transform.position + Vector3.up * 18f;
+            if (dustMoteParticles != null && p != null)
+                dustMoteParticles.transform.position = p.transform.position + Vector3.up * 4.5f;
 
             ApplyLighting();
             ApplyWeather();
 
-            // Refresh ReflectionProbe smoothly when time/weather switches or every 4s during Cycle
+            // Refresh ReflectionProbe only on time/weather preset change (avoid runtime stall spikes!)
             _probeTimer -= Time.deltaTime;
             bool stateChanged = timePreset != _lastPreset || weather != _lastWeather || cloudy != _lastCloudy;
-            if (stateChanged || (timePreset == TimeOfDayPreset.Cycle && _probeTimer <= 0f))
+            if (stateChanged && _probeTimer <= 0f)
             {
                 _lastPreset = timePreset;
                 _lastWeather = weather;
                 _lastCloudy = cloudy;
-                _probeTimer = 4f;
+                _probeTimer = 2f;
                 RefreshReflectionProbe();
             }
         }
@@ -104,7 +128,6 @@ namespace BharatDrive.World
             var player = GameManager.Instance?.ActiveVehicle;
             if (player != null)
                 reflectionProbe.transform.position = player.transform.position + Vector3.up * 6f;
-            DynamicGI.UpdateEnvironment();
             reflectionProbe.RenderProbe();
         }
 

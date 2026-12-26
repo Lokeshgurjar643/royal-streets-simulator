@@ -48,6 +48,7 @@ namespace BharatDrive.Vehicle
 
         public Rigidbody Rb { get; private set; }
         private Transform _bodyMeshRoot;
+        private ParticleSystem _tireDustFx;
         private float _fuelLiters;
         private float _currentSteer;
         private float _sirenPhase;
@@ -56,6 +57,27 @@ namespace BharatDrive.Vehicle
         {
             Rb = GetComponent<Rigidbody>();
             ApplySpec(vehicleId);
+            EnsureTireDustFx();
+        }
+
+        private void EnsureTireDustFx()
+        {
+            if (_tireDustFx != null) return;
+            var go = new GameObject("TireDustFX");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, 0.22f, -1.6f);
+            _tireDustFx = go.AddComponent<ParticleSystem>();
+            var main = _tireDustFx.main;
+            main.loop = true;
+            main.maxParticles = 40;
+            main.startLifetime = 0.65f;
+            main.startSpeed = 1.6f;
+            main.startSize = 0.45f;
+            main.startColor = new Color(0.72f, 0.68f, 0.60f, 0.34f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = _tireDustFx.emission; em.rateOverTime = 24f;
+            var sh = _tireDustFx.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(1.5f, 0.15f, 0.4f);
+            _tireDustFx.Stop();
         }
 
         public void ApplySpec(string id)
@@ -128,6 +150,12 @@ namespace BharatDrive.Vehicle
             }
 
             UpdateLights();
+            if (_tireDustFx != null)
+            {
+                bool emitDust = IsBraking && SpeedKmh > 14f;
+                if (emitDust && !_tireDustFx.isPlaying) _tireDustFx.Play();
+                else if (!emitDust && _tireDustFx.isPlaying) _tireDustFx.Stop();
+            }
         }
 
         private void FixedUpdate()

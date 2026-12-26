@@ -22,7 +22,8 @@ namespace BharatDrive.AI
         public float turnBlend = 1f;
         public Vector3 p0, p1, p2, p3;
         public readonly List<Transform> wheels = new();
-        public readonly List<Material> tailMats = new();
+        public List<Material> tailMats = new();
+        public bool wasBraking;
         public TrafficAIState state = TrafficAIState.Driving;
     }
 
@@ -62,9 +63,9 @@ namespace BharatDrive.AI
         {
             int count = density switch
             {
-                TrafficDensity.Low => 18,
-                TrafficDensity.High => 32,
-                _ => 24
+                TrafficDensity.Low => 12,
+                TrafficDensity.High => 24,
+                _ => Application.platform == RuntimePlatform.WebGLPlayer ? ((Application.isMobilePlatform || Screen.width <= 1024) ? 12 : 16) : 22
             };
 
             var player = GameManager.Instance?.ActiveVehicle;
@@ -334,11 +335,15 @@ namespace BharatDrive.AI
                     a.root.rotation = nextRot;
                 }
 
-                // Spin wheels + brighten taillights when braking/stopped
+                // Spin wheels + update taillights only when brake state changes
                 bool braking = a.state == TrafficAIState.Braking || a.state == TrafficAIState.Stopped || a.state == TrafficAIState.Yielding;
-                Color tailGlow = braking ? new Color(1f, 0.08f, 0.06f) * 3.8f : new Color(0.85f, 0.06f, 0.06f) * 1.1f;
-                for (int t = 0; t < a.tailMats.Count; t++)
-                    a.tailMats[t].SetColor("_EmissionColor", tailGlow);
+                if (braking != a.wasBraking)
+                {
+                    a.wasBraking = braking;
+                    Color tailGlow = braking ? new Color(1f, 0.08f, 0.06f) * 3.8f : new Color(0.85f, 0.06f, 0.06f) * 1.1f;
+                    for (int t = 0; t < a.tailMats.Count; t++)
+                        a.tailMats[t].SetColor("_EmissionColor", tailGlow);
+                }
 
                 if (nearPlayer && a.currentSpeedMs > 0.2f)
                 {

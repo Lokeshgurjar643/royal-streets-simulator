@@ -54,7 +54,7 @@ namespace BharatDrive.World
             var trunkMat = ProceduralTextureLibrary.Solid("tree_trunk", new Color(0.36f, 0.26f, 0.18f), 0.10f);
             var leafNeem = ProceduralTextureLibrary.FoliageLeafCluster("leaf_neem_alpha", new Color(0.36f, 0.62f, 0.22f), new Color(0.18f, 0.39f, 0.13f));
             var bougMat = ProceduralTextureLibrary.Bougainvillea();
-            var ironMat = ProceduralTextureLibrary.Solid("heritage_iron", new Color(0.11f, 0.12f, 0.14f), 0.55f, 0.72f);
+            var ironMat = ProceduralTextureLibrary.Solid("heritage_iron", new Color(0.11f, 0.12f, 0.14f), 0.78f, 0.88f);
             var lampBulbMat = ProceduralTextureLibrary.Solid("lamp_bulb", new Color(1.0f, 0.90f, 0.68f), 0.4f, 0f, true);
             var wireMat = ProceduralTextureLibrary.Solid("power_wire", new Color(0.12f, 0.12f, 0.14f), 0.3f);
             var coinMat = ProceduralTextureLibrary.Solid("gold_coin", new Color(0.98f, 0.80f, 0.14f), 0.75f, 0.7f, true);
@@ -195,6 +195,9 @@ namespace BharatDrive.World
                 DestroyImmediate(coin.GetComponent<Collider>());
                 CollectibleCoins.Add(coin);
             }
+
+            // Combine thousands of static primitive boxes/quads into per-material 250m chunk batches for high WebGL FPS
+            _chunks.OptimizeRegisteredChunks(root);
         }
 
         private void BuildRoadSegment(

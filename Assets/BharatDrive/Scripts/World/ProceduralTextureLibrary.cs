@@ -16,6 +16,8 @@ namespace BharatDrive.World
         private static readonly Dictionary<string, Material> _matCache = new();
         private static Material _baseLitTemplate;
         private static Material _baseCutoutTemplate;
+        private static Material _baseWaterTemplate;
+        private static Material _baseBeamTemplate;
 
         public static void SetBaseLitTemplate(Material mat)
         {
@@ -25,6 +27,16 @@ namespace BharatDrive.World
         public static void SetBaseCutoutTemplate(Material mat)
         {
             if (mat != null) _baseCutoutTemplate = mat;
+        }
+
+        public static void SetBaseWaterTemplate(Material mat)
+        {
+            if (mat != null) _baseWaterTemplate = mat;
+        }
+
+        public static void SetBaseBeamTemplate(Material mat)
+        {
+            if (mat != null) _baseBeamTemplate = mat;
         }
 
         private static Material CreateBaseMaterial()
@@ -328,11 +340,48 @@ namespace BharatDrive.World
                 }
             }
             ConfigTex(tex, true, FilterMode.Trilinear, 16);
+            var stoneBump = MakeNoiseNormalTexture(256, 0.34f);
             var m = CreateBaseMaterial();
             m.SetTexture("_BaseMap", tex);
+            m.SetTexture("_BumpMap", stoneBump);
+            m.SetFloat("_BumpScale", 0.45f);
+            m.EnableKeyword("_NORMALMAP");
             m.SetTextureScale("_BaseMap", new Vector2(2f, 1f));
-            m.SetFloat("_Smoothness", 0.18f);
-            m.SetFloat("_Metallic", 0.02f);
+            m.SetFloat("_Smoothness", 0.16f);
+            m.SetFloat("_Metallic", 0.0f);
+            _matCache[key] = m;
+            return m;
+        }
+
+        public static Material AnimatedWater()
+        {
+            const string key = "jaipur_animated_water";
+            if (_matCache.TryGetValue(key, out var cached) && cached != null) return cached;
+            Material m;
+            if (_baseWaterTemplate != null)
+                m = new Material(_baseWaterTemplate);
+            else
+            {
+                Shader ws = Shader.Find("BharatDrive/JaipurWater") ?? Shader.Find("Universal Render Pipeline/Lit");
+                m = new Material(ws);
+            }
+            _matCache[key] = m;
+            return m;
+        }
+
+        public static Material VolumetricBeam(Color tint)
+        {
+            string key = $"vol_beam_{ColorUtility.ToHtmlStringRGBA(tint)}";
+            if (_matCache.TryGetValue(key, out var cached) && cached != null) return cached;
+            Material m;
+            if (_baseBeamTemplate != null)
+                m = new Material(_baseBeamTemplate);
+            else
+            {
+                Shader bs = Shader.Find("BharatDrive/VolumetricLightBeam") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                m = new Material(bs);
+            }
+            if (m.HasProperty("_BeamColor")) m.SetColor("_BeamColor", tint);
             _matCache[key] = m;
             return m;
         }
@@ -493,10 +542,15 @@ namespace BharatDrive.World
                 }
             }
             ConfigTex(tex, true, FilterMode.Trilinear, 16);
+            var rockBump = MakeNoiseNormalTexture(256, 0.42f);
             var m = CreateBaseMaterial();
             m.SetTexture("_BaseMap", tex);
+            m.SetTexture("_BumpMap", rockBump);
+            m.SetFloat("_BumpScale", 0.65f);
+            m.EnableKeyword("_NORMALMAP");
             m.SetTextureScale("_BaseMap", new Vector2(12f, 4f));
-            m.SetFloat("_Smoothness", 0.12f);
+            m.SetFloat("_Smoothness", 0.14f);
+            m.SetFloat("_Metallic", 0.0f);
             _matCache[key] = m;
             return m;
         }

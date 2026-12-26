@@ -170,7 +170,7 @@ namespace BharatDrive.World
             JaipurWorldBuilder.CreateBox(root, "RoofSlab", new Vector3(0, h + 0.22f, 0), new Vector3(w + 0.65f, 0.42f, d + 0.65f), trimMat, false);
 
             int floors = Mathf.Clamp(Mathf.FloorToInt(h / 3.8f), 2, 4);
-            var ironMat = ProceduralTextureLibrary.Solid("wrought_iron", new Color(0.11f, 0.12f, 0.14f), 0.55f, 0.72f);
+            var ironMat = ProceduralTextureLibrary.Solid("wrought_iron", new Color(0.11f, 0.12f, 0.14f), 0.74f, 0.88f);
             for (int f = 1; f < floors; f++)
             {
                 float fy = f * 3.7f;
@@ -208,7 +208,7 @@ namespace BharatDrive.World
         {
             var masonryMat = ProceduralTextureLibrary.PinkSandstonePlaster();
             var sandstoneDome = ProceduralTextureLibrary.Solid("chhatri_dome", new Color(0.84f, 0.60f, 0.50f), 0.22f);
-            var goldFinial = ProceduralTextureLibrary.Solid("chhatri_kalash", new Color(0.92f, 0.72f, 0.22f), 0.72f, 0.75f);
+            var goldFinial = ProceduralTextureLibrary.Solid("chhatri_kalash", new Color(0.92f, 0.72f, 0.22f), 0.84f, 0.90f);
 
             var g = new GameObject("Chhatri");
             g.transform.SetParent(parent, false);
@@ -297,7 +297,7 @@ namespace BharatDrive.World
             var g = new GameObject("RamNiwasParkFence");
             g.transform.SetParent(parent, false);
             g.transform.localPosition = pos;
-            var ironMat = ProceduralTextureLibrary.Solid("wrought_iron", new Color(0.08f, 0.09f, 0.11f), 0.55f, 0.72f);
+            var ironMat = ProceduralTextureLibrary.Solid("wrought_iron", new Color(0.08f, 0.09f, 0.11f), 0.76f, 0.88f);
 
             JaipurWorldBuilder.CreateBox(g.transform, "Plinth", new Vector3(0, 0.45f, 0), new Vector3(length, 0.90f, 0.48f), masonry, true);
             JaipurWorldBuilder.CreateBox(g.transform, "TopRail", new Vector3(0, 1.92f, 0), new Vector3(length, 0.08f, 0.10f), ironMat, false);

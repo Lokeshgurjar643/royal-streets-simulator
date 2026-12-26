@@ -579,6 +579,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BharatDrive.Core.BharatDriveBootstrap
   baseLitMaterial: {fileID: 2100000, guid: 335e40861f06539468699211e0e7418b, type: 2}
   baseCutoutLitMaterial: {fileID: 2100000, guid: 697251e4f0255bf4b8a2a496617cdabf, type: 2}
+  baseWaterMaterial: {fileID: 2100000, guid: 20a820d4d228bf44585599c1874d57be, type: 2}
+  baseVolumetricBeamMaterial: {fileID: 2100000, guid: 88cb2e50e8f9eb04a9a2fcd4cae360c2, type: 2}
   vehicleRegistry: {fileID: 11400000, guid: 96eda159dc638914d932d3d5056ead44, type: 2}
 --- !u!4 &1982176433
 Transform:

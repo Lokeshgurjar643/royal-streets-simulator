@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
@@ -6,45 +7,45 @@ using UnityEngine;
 namespace BharatDrive.Editor
 {
     /// <summary>
-    /// Applies recommended Unity WebGL release settings (compression, stripping,
-    /// memory growth, targetFrameRate = -1) for smooth browser gameplay.
+    /// Applies Unity WebGL release settings (Gzip, stripping, 1280x720 responsive canvas)
+    /// and patches Builds/WebGL with SEO metadata, robots.txt, sitemap.xml,
+    /// mobile touch CSS (100dvh, touch-action: none), and one-tap Fullscreen + Landscape Auto-Rotate.
     /// </summary>
     public static class WebOptimizer
     {
-        [MenuItem("Bharat Drive 3D/Apply WebGL Release Settings")]
+        [MenuItem("Royal Streets Simulator/Apply WebGL Release Settings")]
         public static void ApplyWebSettings()
         {
+            PlayerSettings.companyName = "Royal Streets Studio";
+            PlayerSettings.productName = "Royal Streets Simulator";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.stripEngineCode = true;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium);
 
-            // Gzip works reliably over both HTTP local preview and HTTPS CDNs without extra setup.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.WebGL.initialMemorySize = 256;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
 
-            // Let browser requestAnimationFrame drive pacing & keep WebGL viewport responsive at 1280x720
             Application.targetFrameRate = -1;
             PlayerSettings.defaultWebScreenWidth = 1280;
             PlayerSettings.defaultWebScreenHeight = 720;
-
-            // Preserve crisp cascaded shadows while staying fast in WebGL
-            QualitySettings.shadowDistance = 85f;
+            QualitySettings.shadowDistance = 58f;
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[WebOptimizer] Applied WebGL release settings (Gzip + DecompressionFallback, 256MB Geometric, StripEngineCode=true, ShadowDist=95m).");
+            Debug.Log("[WebOptimizer] Applied Royal Streets Simulator WebGL release settings.");
         }
 
-        [MenuItem("Bharat Drive 3D/Build WebGL Player")]
+        [MenuItem("Royal Streets Simulator/Build WebGL Player")]
         public static void BuildWebGL()
         {
-            if (!System.IO.File.Exists("Assets/Scenes/JaipurMain.unity") || !System.IO.File.Exists("Assets/Settings/VehicleAssetRegistry.asset"))
+            if (!File.Exists("Assets/Scenes/JaipurMain.unity") || !File.Exists("Assets/Settings/VehicleAssetRegistry.asset"))
                 BharatDriveSceneSetup.SetupMainScene();
             ApplyWebSettings();
+
             string outDir = "Builds/WebGL";
-            System.IO.Directory.CreateDirectory(outDir);
+            Directory.CreateDirectory(outDir);
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/JaipurMain.unity" },
@@ -62,38 +63,247 @@ namespace BharatDrive.Editor
             PatchWebGLForMobile(outDir);
         }
 
-        private static void PatchWebGLForMobile(string outDir)
+        public static void PatchWebGLForMobile(string outDir)
         {
-            string cssPath = System.IO.Path.Combine(outDir, "TemplateData", "style.css");
-            if (System.IO.File.Exists(cssPath))
-            {
-                string css = System.IO.File.ReadAllText(cssPath);
-                if (!css.Contains("touch-action: none"))
-                {
-                    css += "\nhtml, body { width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; background: #14161a; }\n#unity-container.unity-desktop { position: fixed; inset: 0; width: 100%; height: 100%; left: 0; top: 0; transform: none; }\n#unity-fullscreen-container { width: 100%; height: 100%; }\n#unity-footer { display: none; }\n#unity-canvas { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }\n";
-                    System.IO.File.WriteAllText(cssPath, css);
-                }
-            }
+            const string siteUrl = "https://royal-streets-simulator.vercel.app/";
 
-            string htmlPath = System.IO.Path.Combine(outDir, "index.html");
-            if (System.IO.File.Exists(htmlPath))
-            {
-                string html = System.IO.File.ReadAllText(htmlPath);
-                html = html.Replace(
-                    "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">",
-                    "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover\">");
-                html = html.Replace(
-                    "// config.devicePixelRatio = 1;",
-                    "config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);");
-                html = html.Replace(
-                    "fullscreenContainer.style.width = \"1280px\";",
-                    "fullscreenContainer.style.width = \"100vw\";");
-                html = html.Replace(
-                    "fullscreenContainer.style.height = \"720px\";",
-                    "fullscreenContainer.style.height = \"100vh\";");
-                System.IO.File.WriteAllText(htmlPath, html);
+            string cssPath = Path.Combine(outDir, "TemplateData", "style.css");
+            Directory.CreateDirectory(Path.GetDirectoryName(cssPath));
+            File.WriteAllText(cssPath, @"html, body {
+  width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
+  background: #0d0f14; color: #f4f6f9; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none;
+}
+#unity-container {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; height: 100%;
+  display: flex; align-items: center; justify-content: center; background: #0d0f14;
+}
+#unity-fullscreen-container, #unity-canvas {
+  width: 100%; height: 100%; display: block;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#unity-loading-container {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(circle at 50% 35%, #1d222c, #0b0d12); z-index: 20;
+}
+#rs-load-title { font-size: clamp(20px, 4vw, 34px); font-weight: 800; letter-spacing: 1px; color: #f6bc2a; text-transform: uppercase; }
+#rs-load-sub { font-size: 13px; color: #cbd5e1; }
+#unity-progress-bar-empty { width: min(280px, 72vw); height: 10px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+#unity-progress-bar-full { width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.15s ease; }
+#rs-launch-overlay {
+  position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+  background: rgba(8, 10, 14, 0.72); backdrop-filter: blur(6px);
+}
+#rs-launch-card {
+  width: min(360px, 88vw); padding: 20px 22px; border-radius: 16px; text-align: center;
+  background: rgba(18, 20, 25, 0.94); border: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+}
+#rs-launch-card h2 { margin: 0 0 8px; font-size: 20px; color: #fbbf24; }
+#rs-launch-card p { margin: 0 0 16px; font-size: 13px; color: #d1d5db; line-height: 1.45; }
+#rs-play-btn {
+  width: 100%; padding: 12px 16px; border: 0; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827;
+  font-size: 15px; font-weight: 800; letter-spacing: 0.3px;
+}
+#rs-skip-btn {
+  margin-top: 10px; background: transparent; border: 0; color: #9ca3af;
+  font-size: 12px; cursor: pointer; text-decoration: underline;
+}
+#rs-fs-pill {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 15;
+  padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(14, 16, 20, 0.78); color: #f8fafc; font-size: 11px; font-weight: 700;
+  cursor: pointer; backdrop-filter: blur(4px);
+}
+#unity-warning { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+");
+
+            string htmlPath = Path.Combine(outDir, "index.html");
+            string html = @"<!DOCTYPE html>
+<html lang=""en"">
+  <head>
+    <meta charset=""utf-8"">
+    <meta http-equiv=""Content-Type"" content=""text/html; charset=utf-8"">
+    <meta name=""viewport"" content=""width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"">
+    <title>Royal Streets Simulator — Free 3D Open World Jaipur Driving Game Online</title>
+    <meta name=""description"" content=""Play Royal Streets Simulator free online in your browser! Explore a 3D Jaipur open world featuring Pink City, Albert Hall, Hawa Mahal, Thar SUV, Auto-Rickshaws, dynamic weather, AI Indian traffic, and full mobile touch + keyboard controls."">
+    <meta name=""keywords"" content=""Royal Streets Simulator, Indian driving simulator, Jaipur 3D car game, Thar SUV driving game, online WebGL car simulator, mobile browser driving game, free open world car game"">
+    <meta name=""author"" content=""Royal Streets Studio"">
+    <meta name=""robots"" content=""index, follow"">
+    <meta name=""theme-color"" content=""#0d0f14"">
+    <link rel=""canonical"" href=""" + siteUrl + @""">
+    <meta property=""og:type"" content=""website"">
+    <meta property=""og:site_name"" content=""Royal Streets Simulator"">
+    <meta property=""og:title"" content=""Royal Streets Simulator — 3D Open World Jaipur Driving Game"">
+    <meta property=""og:description"" content=""Drive Thar 4x4 SUV, Auto-Rickshaw, City Bus, and 16 Indian vehicles across Jaipur landmarks on mobile and desktop."">
+    <meta property=""og:url"" content=""" + siteUrl + @""">
+    <meta name=""twitter:card"" content=""summary_large_image"">
+    <meta name=""twitter:title"" content=""Royal Streets Simulator — 3D Indian Driving Game"">
+    <meta name=""twitter:description"" content=""Free browser-based 3D Jaipur open-world driving simulator with mobile touch controls and fullscreen landscape mode."">
+    <link rel=""shortcut icon"" href=""TemplateData/favicon.ico"">
+    <link rel=""stylesheet"" href=""TemplateData/style.css"">
+    <script type=""application/ld+json"">
+    {
+      ""@context"": ""https://schema.org"",
+      ""@type"": ""VideoGame"",
+      ""name"": ""Royal Streets Simulator"",
+      ""url"": """ + siteUrl + @""",
+      ""genre"": [""Driving Simulator"", ""Open World"", ""Racing""],
+      ""gamePlatform"": [""Web Browser"", ""Mobile Web"", ""Desktop Web""],
+      ""applicationCategory"": ""Game"",
+      ""operatingSystem"": ""Android, iOS, Windows, macOS, Linux"",
+      ""playMode"": ""SinglePlayer"",
+      ""description"": ""3D open-world Jaipur driving simulator featuring 16 Indian vehicles, Pink City heritage landmarks, AI traffic, and multi-touch phone controls.""
+    }
+    </script>
+  </head>
+  <body>
+    <main id=""unity-container"">
+      <h1 class=""sr-only"">Royal Streets Simulator — Free 3D Open World Jaipur Driving Game</h1>
+      <div id=""unity-fullscreen-container"">
+        <canvas id=""unity-canvas"" width=""1280"" height=""720"" tabindex=""-1""></canvas>
+        <div id=""unity-loading-container"">
+          <div id=""rs-load-title"">Royal Streets Simulator</div>
+          <div id=""rs-load-sub"">Loading Jaipur Open World...</div>
+          <div id=""unity-progress-bar-empty"">
+            <div id=""unity-progress-bar-full""></div>
+          </div>
+        </div>
+      </div>
+      <button id=""rs-fs-pill"" type=""button"" title=""Fullscreen & Auto-Rotate Landscape"">&#x26F6; Fullscreen &amp; Rotate</button>
+      <div id=""rs-launch-overlay"">
+        <div id=""rs-launch-card"">
+          <h2>Royal Streets Simulator</h2>
+          <p>Tap below to enter Fullscreen and auto-rotate to Landscape for easy mobile driving controls.</p>
+          <button id=""rs-play-btn"" type=""button"">Play Fullscreen &amp; Rotate</button>
+          <button id=""rs-skip-btn"" type=""button"">Continue in window</button>
+        </div>
+      </div>
+      <div id=""unity-warning""></div>
+      <noscript>
+        <p>Royal Streets Simulator requires JavaScript and WebGL enabled to play the 3D Jaipur open-world driving simulator.</p>
+      </noscript>
+    </main>
+    <script>
+      (function () {
+        var container = document.querySelector('#unity-container');
+        var canvas = document.querySelector('#unity-canvas');
+        var loadingContainer = document.querySelector('#unity-loading-container');
+        var progressBarFull = document.querySelector('#unity-progress-bar-full');
+        var launchOverlay = document.querySelector('#rs-launch-overlay');
+        var playBtn = document.querySelector('#rs-play-btn');
+        var skipBtn = document.querySelector('#rs-skip-btn');
+        var fsPill = document.querySelector('#rs-fs-pill');
+        var unityInst = null;
+
+        function syncViewportSize() {
+          var vv = window.visualViewport;
+          var w = vv ? Math.round(vv.width) : window.innerWidth;
+          var h = vv ? Math.round(vv.height) : window.innerHeight;
+          container.style.width = w + 'px';
+          container.style.height = h + 'px';
+        }
+        syncViewportSize();
+        window.addEventListener('resize', syncViewportSize);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize);
+
+        async function enterFullscreenAndRotate() {
+          try {
+            var root = document.documentElement;
+            if (!document.fullscreenElement) {
+              if (root.requestFullscreen) await root.requestFullscreen();
+              else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+              else if (unityInst) unityInst.SetFullscreen(1);
             }
-            Debug.Log("[WebOptimizer] Applied mobile viewport, touch-action:none CSS, and DPR cap to Builds/WebGL.");
+          } catch (e) {
+            try { if (unityInst) unityInst.SetFullscreen(1); } catch (_) {}
+          }
+          try {
+            if (screen.orientation && screen.orientation.lock) {
+              await screen.orientation.lock('landscape');
+            }
+          } catch (_) {}
+          if (launchOverlay) launchOverlay.style.display = 'none';
+          syncViewportSize();
+        }
+
+        if (playBtn) playBtn.addEventListener('click', enterFullscreenAndRotate);
+        if (fsPill) fsPill.addEventListener('click', enterFullscreenAndRotate);
+        if (skipBtn) skipBtn.addEventListener('click', function () {
+          launchOverlay.style.display = 'none';
+        });
+
+        function unityShowBanner(msg, type) {
+          var warningBanner = document.querySelector('#unity-warning');
+          var div = document.createElement('div');
+          div.innerHTML = msg;
+          warningBanner.appendChild(div);
+          warningBanner.style.display = 'block';
+          if (type === 'error') div.style.background = '#b91c1c';
+          else {
+            div.style.background = '#92400e';
+            setTimeout(function () {
+              if (div.parentNode) div.parentNode.removeChild(div);
+              warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+            }, 5000);
+          }
+        }
+
+        var config = {
+          arguments: [],
+          dataUrl: 'Build/WebGL.data.unityweb',
+          frameworkUrl: 'Build/WebGL.framework.js.unityweb',
+          codeUrl: 'Build/WebGL.wasm.unityweb',
+          streamingAssetsUrl: 'StreamingAssets',
+          companyName: 'Royal Streets Studio',
+          productName: 'Royal Streets Simulator',
+          productVersion: '1.0.0',
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+          showBanner: unityShowBanner
+        };
+
+        var script = document.createElement('script');
+        script.src = 'Build/WebGL.loader.js';
+        script.onload = function () {
+          createUnityInstance(canvas, config, function (progress) {
+            loadingContainer.style.display = 'flex';
+            progressBarFull.style.width = (100 * progress) + '%';
+          }).then(function (instance) {
+            unityInst = instance;
+            loadingContainer.style.display = 'none';
+            var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+            if (isTouch && !document.fullscreenElement) {
+              launchOverlay.style.display = 'flex';
+            }
+          }).catch(function (message) {
+            unityShowBanner(String(message), 'error');
+          });
+        };
+        document.body.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>
+";
+            File.WriteAllText(htmlPath, html);
+
+            File.WriteAllText(Path.Combine(outDir, "robots.txt"),
+                "User-agent: *\nAllow: /\nSitemap: " + siteUrl + "sitemap.xml\n");
+
+            File.WriteAllText(Path.Combine(outDir, "sitemap.xml"),
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" +
+                "  <url>\n" +
+                "    <loc>" + siteUrl + "</loc>\n" +
+                "    <changefreq>weekly</changefreq>\n" +
+                "    <priority>1.0</priority>\n" +
+                "  </url>\n" +
+                "</urlset>\n");
+
+            Debug.Log("[WebOptimizer] Applied Royal Streets Simulator SEO, robots.txt, sitemap.xml, 100dvh mobile CSS, and Fullscreen+Auto-Rotate launcher.");
         }
     }
 }

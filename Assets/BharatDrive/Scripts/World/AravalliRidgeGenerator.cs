@@ -3,24 +3,21 @@ using UnityEngine;
 namespace BharatDrive.World
 {
     /// <summary>
-    /// Generates multi-layered rocky Aravalli mountain ridge geometry using ridged
-    /// multifractal noise and blended sandstone-rock + olive-scrub textures, anchored
-    /// deeply at Y = -25m so horizon ridges never clip or float.
+    /// Procedural eroded Aravalli mountain ridge & boulder sculptor:
+    /// uses multi-octave domain-warped FBM, hydraulic gully carving, stepped quartzite strata,
+    /// and thermal talus slopes anchored cleanly at Y = -32m.
     /// </summary>
     public static class AravalliRidgeGenerator
     {
         public static void BuildHorizonRidges(Transform parent)
         {
             var mat = ProceduralTextureLibrary.AravalliRockScrub();
-            // Foreground rocky ridge strictly inside 4500m far plane & seated cleanly on ground skirt
-            CreateRidgeLayer(parent, "AravalliInnerRidge", 1840f, 135f, 240f, 144, mat, 11f, -32f);
-            // Midground mountain range
-            CreateRidgeLayer(parent, "AravalliMidRidge", 2100f, 210f, 300f, 160, mat, 27f, -32f);
-            // Distant atmospheric ridge silhouette
-            CreateRidgeLayer(parent, "AravalliOuterRidge", 2380f, 285f, 360f, 160, mat, 53f, -32f);
+            CreateErodedRidgeLayer(parent, "AravalliInnerRidge", 1840f, 148f, 260f, 160, mat, 11f, -32f);
+            CreateErodedRidgeLayer(parent, "AravalliMidRidge", 2100f, 225f, 320f, 160, mat, 27f, -32f);
+            CreateErodedRidgeLayer(parent, "AravalliOuterRidge", 2380f, 295f, 360f, 160, mat, 53f, -32f);
         }
 
-        private static void CreateRidgeLayer(
+        private static void CreateErodedRidgeLayer(
             Transform parent, string name, float radius, float maxHeight, float radialWidth,
             int segments, Material mat, float seedOffset, float baseAnchorY)
         {
@@ -31,12 +28,16 @@ namespace BharatDrive.World
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-            // 5 cross-section verts per radial slice: inner foot (-25m) -> lower slope -> crest -> back slope -> outer foot (-25m)
-            const int cols = 5;
+            // 9 cross-section profile points: inner talus apron -> eroded gully -> cliff ledge -> jagged crest -> back slope -> outer foot
+            const int cols = 9;
             int vertCount = segments * cols;
             var verts = new Vector3[vertCount];
             var uvs = new Vector2[vertCount];
+            var colors = new Color[vertCount];
             var tris = new int[segments * (cols - 1) * 6];
+
+            float[] fracR = { -0.72f, -0.52f, -0.34f, -0.18f, 0.0f, 0.20f, 0.40f, 0.58f, 0.78f };
+            float[] fracH = { 0.00f, 0.16f, 0.42f, 0.72f, 1.00f, 0.74f, 0.45f, 0.18f, 0.00f };
 
             for (int i = 0; i < segments; i++)
             {
@@ -44,30 +45,38 @@ namespace BharatDrive.World
                 Vector3 radial = new(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 float u = i / (float)segments;
 
-                // Ridged multifractal Perlin noise for craggy rocky Aravalli peaks
-                float nx = Mathf.Cos(a) * 2.4f + seedOffset;
-                float nz = Mathf.Sin(a) * 2.4f + seedOffset * 0.7f;
-                float n1 = 1f - Mathf.Abs(Mathf.PerlinNoise(nx, nz) * 2f - 1f);
-                float n2 = 1f - Mathf.Abs(Mathf.PerlinNoise(nx * 2.3f, nz * 2.3f) * 2f - 1f);
-                float n3 = Mathf.PerlinNoise(nx * 5.1f, nz * 5.1f);
-                float ridgeH = maxHeight * (0.28f + 0.42f * (n1 * n1) + 0.22f * n2 + 0.14f * n3);
-                float crestJitter = (Mathf.PerlinNoise(nx * 3.1f, nz * 3.1f) - 0.5f) * radialWidth * 0.45f;
-
-                Vector3 p0 = radial * (radius - radialWidth * 0.65f) + Vector3.up * baseAnchorY;
-                Vector3 p1 = radial * (radius - radialWidth * 0.28f) + Vector3.up * (ridgeH * 0.46f);
-                Vector3 p2 = radial * (radius + crestJitter) + Vector3.up * ridgeH;
-                Vector3 p3 = radial * (radius + radialWidth * 0.34f) + Vector3.up * (ridgeH * 0.52f);
-                Vector3 p4 = radial * (radius + radialWidth * 0.72f) + Vector3.up * baseAnchorY;
+                // Domain-warped ridged FBM + hydraulic gully erosion channels
+                float nx = Mathf.Cos(a) * 2.5f + seedOffset;
+                float nz = Mathf.Sin(a) * 2.5f + seedOffset * 0.7f;
+                float warp = Mathf.PerlinNoise(nx * 1.4f, nz * 1.4f) * 0.55f;
+                float r1 = 1f - Mathf.Abs(Mathf.PerlinNoise(nx + warp, nz - warp) * 2f - 1f);
+                float r2 = 1f - Mathf.Abs(Mathf.PerlinNoise(nx * 2.6f, nz * 2.6f) * 2f - 1f);
+                float gully = Mathf.Abs(Mathf.Sin(a * 28f + warp * 4f)) * 0.14f;
+                float peakH = maxHeight * (0.30f + 0.44f * (r1 * r1) + 0.24f * r2 - gully);
+                float crestJitter = (Mathf.PerlinNoise(nx * 3.1f, nz * 3.1f) - 0.5f) * radialWidth * 0.36f;
 
                 int vi = i * cols;
-                verts[vi + 0] = p0;
-                verts[vi + 1] = p1;
-                verts[vi + 2] = p2;
-                verts[vi + 3] = p3;
-                verts[vi + 4] = p4;
-
                 for (int c = 0; c < cols; c++)
-                    uvs[vi + c] = new Vector2(u * 10f, c / (float)(cols - 1));
+                {
+                    float rOff = fracR[c] * radialWidth + (c == 4 ? crestJitter : crestJitter * 0.35f);
+                    float yVal;
+                    if (c == 0 || c == cols - 1)
+                    {
+                        yVal = baseAnchorY;
+                    }
+                    else
+                    {
+                        // Stepped sedimentary strata shelf + hydraulic erosion indentation
+                        float strata = Mathf.Sin(fracH[c] * 14f + r1 * 2f) * (maxHeight * 0.025f);
+                        float erode = Mathf.PerlinNoise(nx * 6.2f + c * 0.7f, nz * 6.2f) * (maxHeight * 0.08f) * (1f - fracH[c]);
+                        yVal = Mathf.Max(baseAnchorY + 2f, peakH * fracH[c] + strata - erode);
+                    }
+                    verts[vi + c] = radial * (radius + rOff) + Vector3.up * yVal;
+                    uvs[vi + c] = new Vector2(u * 14f, c / (float)(cols - 1));
+                    // Darken eroded gullies/base, warm quartzite highlights at ridges
+                    float shade = Mathf.Lerp(0.76f, 1.04f, fracH[c]);
+                    colors[vi + c] = new Color(shade, shade, shade, 1f);
+                }
             }
 
             int ti = 0;
@@ -89,10 +98,51 @@ namespace BharatDrive.World
             var mesh = new Mesh { name = name };
             mesh.vertices = verts;
             mesh.uv = uvs;
+            mesh.colors = colors;
             mesh.triangles = tris;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             mf.sharedMesh = mesh;
+        }
+
+        /// <summary>
+        /// Generates a procedural chipped/eroded Aravalli quartzite boulder mesh for the mountain ghat pass.
+        /// </summary>
+        public static GameObject CreateErodedBoulder(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, int seed)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(0, (seed * 47) % 360, 0);
+
+            var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Mesh src = tmp.GetComponent<MeshFilter>().sharedMesh;
+            var verts = src.vertices;
+            float ox = (seed % 97) * 0.37f;
+            float oz = (seed % 53) * 0.51f;
+
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 v = verts[i];
+                float n = Mathf.PerlinNoise(v.x * 2.1f + ox, v.z * 2.1f + v.y * 1.9f + oz);
+                float strata = Mathf.Abs(Mathf.Sin(v.y * 4.5f)) * 0.14f;
+                float disp = 0.72f + n * 0.45f - strata;
+                verts[i] = new Vector3(v.x * disp * scale.x, Mathf.Max(-0.4f, v.y) * disp * scale.y, v.z * disp * scale.z);
+            }
+            Object.DestroyImmediate(tmp);
+
+            var m = new Mesh { name = name };
+            m.vertices = verts;
+            m.triangles = src.triangles;
+            m.uv = src.uv;
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
         }
     }
 }

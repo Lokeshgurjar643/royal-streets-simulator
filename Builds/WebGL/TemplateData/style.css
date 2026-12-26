@@ -1,24 +1,50 @@
-body { padding: 0; margin: 0 }
-#unity-container { position: absolute }
-#unity-container.unity-desktop { left: 50%; top: 50%; transform: translate(-50%, -50%) }
-#unity-container.unity-mobile { position: fixed; width: 100%; height: 100% }
-.unity-mobile #unity-fullscreen-container { width: 100%; height: 100% }
-#unity-fullscreen-container { position: relative; }
-#unity-canvas { position: absolute; width: 100%; height: 100%; background: #231F20 }
-#unity-loading-container { position: absolute; width: 100%; height: 100%; backdrop-filter: blur(5px); display: none; }
-#unity-loading-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-#unity-logo { width: 154px; height: 130px; background: url('unity-logo-dark.png') no-repeat center }
-#unity-progress-bar-empty { width: 141px; height: 18px; margin-top: 10px; margin-left: 6.5px; background: url('progress-bar-empty-dark.png') no-repeat center }
-#unity-progress-bar-full { width: 0%; height: 18px; margin-top: 10px; background: url('progress-bar-full-dark.png') no-repeat center }
-#unity-footer { position: relative }
-.unity-mobile #unity-footer { display: none }
-#unity-logo-title-footer { float:left; width: 102px; height: 38px; background: url('unity-logo-title-footer.png') no-repeat center }
-#unity-build-title { float: right; margin-right: 10px; line-height: 38px; font-family: arial; font-size: 18px }
-#unity-fullscreen-button { cursor:pointer; float: right; width: 38px; height: 38px; background: url('fullscreen-button.png') no-repeat center }
-#unity-warning { position: absolute; left: 50%; top: 5%; transform: translate(-50%); background: white; padding: 10px; display: none }
-
-html, body { width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; background: #14161a; }
-#unity-container.unity-desktop { position: fixed; inset: 0; width: 100%; height: 100%; left: 0; top: 0; transform: none; }
-#unity-fullscreen-container { width: 100%; height: 100%; }
-#unity-footer { display: none; }
-#unity-canvas { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+html, body {
+  width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
+  background: #0d0f14; color: #f4f6f9; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none;
+}
+#unity-container {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; height: 100%;
+  display: flex; align-items: center; justify-content: center; background: #0d0f14;
+}
+#unity-fullscreen-container, #unity-canvas {
+  width: 100%; height: 100%; display: block;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#unity-loading-container {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(circle at 50% 35%, #1d222c, #0b0d12); z-index: 20;
+}
+#rs-load-title { font-size: clamp(20px, 4vw, 34px); font-weight: 800; letter-spacing: 1px; color: #f6bc2a; text-transform: uppercase; }
+#rs-load-sub { font-size: 13px; color: #cbd5e1; }
+#unity-progress-bar-empty { width: min(280px, 72vw); height: 10px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+#unity-progress-bar-full { width: 0%; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.15s ease; }
+#rs-launch-overlay {
+  position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+  background: rgba(8, 10, 14, 0.72); backdrop-filter: blur(6px);
+}
+#rs-launch-card {
+  width: min(360px, 88vw); padding: 20px 22px; border-radius: 16px; text-align: center;
+  background: rgba(18, 20, 25, 0.94); border: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+}
+#rs-launch-card h2 { margin: 0 0 8px; font-size: 20px; color: #fbbf24; }
+#rs-launch-card p { margin: 0 0 16px; font-size: 13px; color: #d1d5db; line-height: 1.45; }
+#rs-play-btn {
+  width: 100%; padding: 12px 16px; border: 0; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827;
+  font-size: 15px; font-weight: 800; letter-spacing: 0.3px;
+}
+#rs-skip-btn {
+  margin-top: 10px; background: transparent; border: 0; color: #9ca3af;
+  font-size: 12px; cursor: pointer; text-decoration: underline;
+}
+#rs-fs-pill {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 15;
+  padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(14, 16, 20, 0.78); color: #f8fafc; font-size: 11px; font-weight: 700;
+  cursor: pointer; backdrop-filter: blur(4px);
+}
+#unity-warning { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }

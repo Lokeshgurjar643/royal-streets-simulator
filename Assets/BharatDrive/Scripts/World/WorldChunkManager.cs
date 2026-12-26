@@ -11,9 +11,9 @@ namespace BharatDrive.World
     /// </summary>
     public class WorldChunkManager : MonoBehaviour
     {
-        public const float ChunkSize = 500f;
-        public float activeRadiusMeters = 850f;
-        public float midRadiusMeters = 1500f;
+        public const float ChunkSize = 250f;
+        public float activeRadiusMeters = 520f;
+        public float midRadiusMeters = 900f;
 
         private readonly Dictionary<Vector2Int, List<GameObject>> _detailObjects = new();
         private Transform _player;
@@ -22,7 +22,7 @@ namespace BharatDrive.World
         private void Awake()
         {
             if (Application.platform == RuntimePlatform.WebGLPlayer)
-                activeRadiusMeters = 620f;
+                activeRadiusMeters = (Application.isMobilePlatform || Screen.width <= 1024) ? 350f : 480f;
         }
 
         public void RegisterObject(GameObject go, Vector3 worldPos)
@@ -43,15 +43,102 @@ namespace BharatDrive.World
         {
             activeRadiusMeters = presetLevel switch
             {
-                0 => 520f,   // LOW (WebGL integrated GPU)
-                1 => 700f,   // MEDIUM
-                2 => Application.platform == RuntimePlatform.WebGLPlayer ? 620f : 950f, // HIGH
-                _ => 1600f   // ULTRA
+                0 => 320f,   // LOW (WebGL Mobile Fast)
+                1 => 420f,   // MEDIUM
+                2 => Application.platform == RuntimePlatform.WebGLPlayer ? 480f : 720f, // HIGH
+                _ => 1100f   // ULTRA
             };
         }
 
         public int ActiveChunkCount { get; private set; }
         public int TotalChunkCount => _detailObjects.Count;
+
+        /// <summary>
+        /// Merges thousands of tiny static primitive meshes inside each 250m chunk by shared
+        /// Material and ShadowCastingMode, reducing WebGL draw calls by ~95% while keeping
+        /// all BoxColliders, Lights, and LineRenderers untouched.
+        /// </summary>
+        public void OptimizeRegisteredChunks(Transform root)
+        {
+            var batchRoot = new GameObject("ChunkVisualBatches").transform;
+            batchRoot.SetParent(root, false);
+            var visited = new HashSet<MeshFilter>();
+
+            foreach (var kv in _detailObjects)
+            {
+                var groups = new Dictionary<(Material mat, UnityEngine.Rendering.ShadowCastingMode shadow), List<MeshFilter>>();
+                var list = kv.Value;
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var go = list[i];
+                    if (go == null) continue;
+                    var mfs = go.GetComponentsInChildren<MeshFilter>(true);
+                    for (int k = 0; k < mfs.Length; k++)
+                    {
+                        var mf = mfs[k];
+                        if (!visited.Add(mf)) continue;
+                        if (mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+                        if (mf.GetComponent<ParticleSystem>() != null || mf.GetComponent<LineRenderer>() != null) continue;
+                        var mr = mf.GetComponent<MeshRenderer>();
+                        if (mr == null || mr.sharedMaterial == null) continue;
+
+                        var key = (mr.sharedMaterial, mr.shadowCastingMode);
+                        if (!groups.TryGetValue(key, out var bucket))
+                        {
+                            bucket = new List<MeshFilter>();
+                            groups[key] = bucket;
+                        }
+                        bucket.Add(mf);
+                    }
+                }
+
+                foreach (var g in groups)
+                {
+                    if (g.Value.Count < 2) continue; // Only combine batches of 2+ meshes
+                    var combines = new List<CombineInstance>();
+                    int vSum = 0;
+                    int subBatchIdx = 0;
+
+                    void FlushBatch()
+                    {
+                        if (combines.Count == 0) return;
+                        var bGo = new GameObject($"Batch_{kv.Key.x}_{kv.Key.y}_{g.Key.mat.name}_{subBatchIdx++}");
+                        bGo.transform.SetParent(batchRoot, false);
+                        var mesh = new Mesh { name = bGo.name };
+                        mesh.CombineMeshes(combines.ToArray(), true, true);
+                        mesh.RecalculateBounds();
+                        bGo.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        var bMr = bGo.AddComponent<MeshRenderer>();
+                        bMr.sharedMaterial = g.Key.mat;
+                        bMr.shadowCastingMode = g.Key.shadow;
+                        bMr.receiveShadows = true;
+                        list.Add(bGo);
+                        combines.Clear();
+                        vSum = 0;
+                    }
+
+                    Matrix4x4 rootInv = batchRoot.worldToLocalMatrix;
+                    for (int j = 0; j < g.Value.Count; j++)
+                    {
+                        var mf = g.Value[j];
+                        int vc = mf.sharedMesh.vertexCount;
+                        if (vSum + vc > 45000) FlushBatch();
+                        combines.Add(new CombineInstance
+                        {
+                            mesh = mf.sharedMesh,
+                            transform = rootInv * mf.transform.localToWorldMatrix
+                        });
+                        vSum += vc;
+
+                        var mr = mf.GetComponent<MeshRenderer>();
+                        if (mr != null) DestroyImmediate(mr);
+                        DestroyImmediate(mf);
+                    }
+                    FlushBatch();
+                }
+            }
+        }
 
         private void Update()
         {

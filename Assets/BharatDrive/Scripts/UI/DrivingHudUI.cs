@@ -280,8 +280,8 @@ namespace BharatDrive.UI
             _missionSubText = MakeText(card.transform, "MissionSub", "- EXPLORE RAM NIWAS & JAIPUR | Rs. 22,000", 11, TextAnchor.MiddleLeft, new Vector2(0.05f, 0.08f), new Vector2(0.96f, 0.54f), new Color32(238, 240, 244, 255));
 
             // 2. TOP-RIGHT: Slim deep charcoal telemetry header + compact smoked-glass buttons
-            var teleBar = MakePanel(_hudPanel.transform, "TelemetryStrip", new Vector2(0.66f, 0.938f), new Vector2(0.985f, 0.982f), new Color32(7, 7, 8, 236));
-            _telemetryText = MakeText(teleBar.transform, "TeleTxt", "60 FPS | WebGL | DAYLIGHT | BHARAT DRIVE 3D", 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Color32(228, 232, 238, 255));
+            var teleBar = MakePanel(_hudPanel.transform, "TelemetryStrip", new Vector2(0.58f, 0.938f), new Vector2(0.985f, 0.982f), new Color32(7, 7, 8, 236));
+            _telemetryText = MakeText(teleBar.transform, "TeleTxt", "60 FPS | WebGL | DAY | ROYAL STREETS SIMULATOR", 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Color32(228, 232, 238, 255));
 
             var btnStrip = MakePanel(_hudPanel.transform, "ActionStrip", new Vector2(0.58f, 0.878f), new Vector2(0.985f, 0.930f), Color.clear);
             MakeGlassButton(btnStrip.transform, "Garage", new Vector2(0.00f, 0f), new Vector2(0.155f, 1f), () => GameManager.Instance?.SetFlowState(GameFlowState.Garage));
@@ -411,7 +411,7 @@ namespace BharatDrive.UI
         {
             _pausePanel = MakePanel(_canvas.transform, "PausePanel", Vector2.zero, Vector2.one, new Color(0.04f, 0.06f, 0.10f, 0.84f));
             var card = MakePanel(_pausePanel.transform, "Card", new Vector2(0.31f, 0.12f), new Vector2(0.69f, 0.88f), new Color(0.07f, 0.09f, 0.14f, 0.98f));
-            MakeText(card.transform, "Title", "BHARAT DRIVE 3D — PAUSED", 21, TextAnchor.MiddleCenter, new Vector2(0.05f, 0.86f), new Vector2(0.95f, 0.96f), Color.white);
+            MakeText(card.transform, "Title", "ROYAL STREETS SIMULATOR — PAUSED", 20, TextAnchor.MiddleCenter, new Vector2(0.05f, 0.86f), new Vector2(0.95f, 0.96f), Color.white);
             MakeGlassButton(card.transform, "Resume", new Vector2(0.14f, 0.73f), new Vector2(0.86f, 0.83f), () => GameManager.Instance?.SetFlowState(GameFlowState.Playing));
             MakeGlassButton(card.transform, "Garage (16 Vehicles & Upgrades)", new Vector2(0.14f, 0.61f), new Vector2(0.86f, 0.71f), () => GameManager.Instance?.SetFlowState(GameFlowState.Garage));
             MakeGlassButton(card.transform, "Mission: Pink City Taxi", new Vector2(0.14f, 0.49f), new Vector2(0.86f, 0.59f), () => { MissionManager.Instance?.StartMission("m_taxi_pink"); GameManager.Instance?.SetFlowState(GameFlowState.Playing); });
@@ -593,7 +593,7 @@ namespace BharatDrive.UI
 
             string tod = envController != null ? envController.timePreset.ToString().ToUpperInvariant() : "DAYLIGHT";
             if (_telemetryText != null)
-                _telemetryText.text = $"{_currentFps} FPS | WebGL | {tod} | BHARAT DRIVE 3D";
+                _telemetryText.text = $"{_currentFps} FPS | WebGL | {tod} | ROYAL STREETS SIMULATOR";
 
             var v = GameManager.Instance?.ActiveVehicle;
             if (v != null && _speedNumText != null)
